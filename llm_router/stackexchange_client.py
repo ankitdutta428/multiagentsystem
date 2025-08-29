@@ -5,8 +5,7 @@ from utils.config import STACKEXCHANGE_KEY
 SITE_MAP = {
     "physics": "physics",
     "chemistry": "chemistry",
-    "biology": "biology",
-    "bioinformatics": "bioinformatics"  # Optional
+    "biology": "biology"
 }
 
 def get_stackexchange_context(subject: str, question: str) -> str:

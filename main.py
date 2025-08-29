@@ -2,36 +2,47 @@ import sys
 import os
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
-from llm_router import master_router
-from llm_router.specialists import biology_specialist, chemistry_specialist, physics_specialist
-from llm_router.function_schema import generate_llm_response
+from multiagentsystem.agents.search_agent import run_search_agent
+from multiagentsystem.agents.relevance_filter_agent import run_filter_agent
+from multiagentsystem.agents.extraction_agent import run_extraction_agent
+from multiagentsystem.agents.reasoning_agent import run_reasoning_agent
 
-def handle_query(query: str) -> str:
-    # Step 1: Classify subject
-    subject = master_router.classify_subject(query)
-    print(f"[Classifier] Identified subject: {subject}")
 
-    # Step 2: Route to subject specialist
-    if subject == "biology":
-        context = biology_specialist.answer_query(query)
-    elif subject == "chemistry":
-        context = chemistry_specialist.answer_query(query)
-    elif subject == "physics":
-        context = physics_specialist.answer_query(query)
+def classify_subject(question: str) -> str:
+    question = question.lower()
+    if any(word in question for word in ["cell", "organism", "photosynthesis", "evolution"]):
+        return "biology"
+    elif any(word in question for word in ["atom", "reaction", "compound", "element"]):
+        return "chemistry"
+    elif any(word in question for word in ["force", "motion", "energy", "gravity"]):
+        return "physics"
     else:
-        return "❌ Could not determine subject."
+        return "general"
 
-    # Step 3: Generate LLM-based final response
-    final_response = generate_llm_response(context, query)
-    return final_response
-
-# 🔽 Run the interactive loop
-if __name__ == "__main__":
-    print("🔬 Science Query Assistant")
-    print("---------------------------")
+def main():
+    print("Science Query Assistant\n---------------------------")
     while True:
-        user_query = input("\n🧠 Ask a science question (or type 'exit'): ")
-        if user_query.strip().lower() == "exit":
+        question = input("Ask a science question (or type 'exit'): ")
+        if question.lower() == 'exit':
             break
-        answer = handle_query(user_query)
-        print(f"\n📘 Final Answer:\n{answer}\n")
+
+        subject = classify_subject(question)
+        print(f"[Classifier] Identified subject: {subject}")
+
+
+        try:
+            results = run_search_agent(subject, question)
+            best = run_filter_agent(results, question)
+            full_answer = run_extraction_agent(best)
+            final_response = run_reasoning_agent(question, full_answer)
+            print("\nFinal Answer:\n", final_response)
+        except Exception as e:
+            print("Error:", e)
+
+
+        answer = run_reasoning_agent(question, "")
+        print("\nFinal Answer:\n", answer)
+
+
+if __name__ == "__main__":
+    main()
