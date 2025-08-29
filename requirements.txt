@@ -4,5 +4,3 @@ requests
 python-dotenv
 openai
 langchain
-torch 
-transformers
